@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор Бункера</title>
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --card-bg: #2c2c2c;
+            --text-main: #e0e0e0;
+            --accent: #d32f2f; /* Тревожный красный */
+            --accent-hover: #b71c1c;
+            --border-radius: 12px;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace; /* Бункерный стиль терминала */
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle, #2a2a2a 0%, #111 100%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .timer-container {
+            font-size: 24px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: #000;
+            padding: 10px 20px;
+            border-radius: var(--border-radius);
+            border: 2px solid var(--accent);
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 2px solid #555;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            transition: transform 0.5s;
+        }
+
+        /* Анимация перемешивания */
+        .shuffle-anim {
+            animation: shuffle 0.6s cubic-bezier(0.455, 0.030, 0.515, 0.955);
+        }
+
+        @keyframes shuffle {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            25% { transform: scale(0.8) rotate(-5deg) translateX(-20px); opacity: 0.5; }
+            50% { transform: scale(0.8) rotate(5deg) translateX(20px); opacity: 0; }
+            75% { transform: scale(0.8) rotate(-5deg) translateX(-10px); opacity: 0.5; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .trait {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #555;
+        }
+
+        .trait:last-child {
+            border-bottom: none;
+        }
+
+        .trait-title {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .trait-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+        }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>Секретный Бункер</h1>
+
+    <div class="controls">
+        <button id="generateBtn">Сгенерировать карту</button>
+        <div class="timer-container">
+            <span id="timerDisplay">01:00</span>
+            <button id="timerBtn" style="padding: 10px 15px; font-size: 14px;">▶ Старт</button>
+        </div>
+    </div>
+
+    <div id="card" class="card hidden">
+        <div class="trait">
+            <div class="trait-title">Возраст и Пол</div>
+            <div class="trait-value" id="valAgeGender">...</div>
+        </div>
+        <div class="trait">
+            <div class="trait-title">Профессия</div>
+            <div class="trait-value" id="valProf">...</div>
+        </div>
+        <div class="trait">
+            <div class="trait-title">Здоровье</div>
+            <div class="trait-value" id="valHealth">...</div>
+        </div>
+        <div class="trait">
+            <div class="trait-title">Хобби</div>
+            <div class="trait-value" id="valHobby">...</div>
+        </div>
+        <div class="trait">
+            <div class="trait-title">Фобия</div>
+            <div class="trait-value" id="valPhobia">...</div>
+        </div>
+        <div class="trait">
+            <div class="trait-title">Багаж</div>
+            <div class="trait-value" id="valBaggage">...</div>
+        </div>
+    </div>
+
+    <script>
+        // База данных (можешь расширять до 100+ вариантов)
+        const db = {
+            genders: ["Мужчина", "Женщина", "Не определился"],
+            professions: [
+                "Программист на HTML", "Разводчик боевых хомяков", "Агроном", 
+                "Тиктокер-выживальщик", "Врач-хирург", "Мастер по ноготочкам",
+                "Философ-пессимист", "Учитель труда", "Спецназовец на пенсии"
+            ],
+            health: [
+                "Идеальное", "Аллергия на Wi-Fi", "Плоскостопие 80-го уровня", 
+                "Хроническая икота", "Астма", "Киборг (вставная челюсть)",
+                "Рассеянный склероз", "Богатырское здоровье"
+            ],
+            hobbies: [
+                "Коллекционирование крышечек от колы", "Стрельба из лука", 
+                "Макраме", "Выращивание плесени", "Пение в душе", "Радиолюбитель"
+            ],
+            phobias: [
+                "Боязнь пустых холодильников", "Арахнофобия", "Клаустрофобия",
+                "Боязнь зомби", "Телефобия (боязнь звонков)", "Отсутствие фобий"
+            ],
+            baggage: [
+                "Бензопила без бензина", "Ящик тушенки (просроченной)", 
+                "Аптечка первой помощи", "Гитара с одной струной", "Кот в переноске",
+                "Энциклопедия выживания"
+            ]
+        };
+
+        // DOM элементы
+        const generateBtn = document.getElementById('generateBtn');
+        const card = document.getElementById('card');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerBtn = document.getElementById('timerBtn');
+
+        // Элементы карточки
+        const els = {
+            ageGender: document.getElementById('valAgeGender'),
+            prof: document.getElementById('valProf'),
+            health: document.getElementById('valHealth'),
+            hobby: document.getElementById('valHobby'),
+            phobia: document.getElementById('valPhobia'),
+            baggage: document.getElementById('valBaggage')
+        };
+
+        // Вспомогательная функция для случайного элемента
+        const getRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const getRandomAge = () => Math.floor(Math.random() * 101); // От 0 до 100
+
+        // Генерация персонажа
+        function generateCharacter() {
+            return {
+                ageGender: `${getRandomAge()} лет, ${getRandom(db.genders)}`,
+                prof: getRandom(db.professions),
+                health: getRandom(db.health),
+                hobby: getRandom(db.hobbies),
+                phobia: getRandom(db.phobias),
+                baggage: getRandom(db.baggage)
+            };
+        }
+
+        // Отрисовка данных в HTML
+        function renderCard(charData) {
+            els.ageGender.innerText = charData.ageGender;
+            els.prof.innerText = charData.prof;
+            els.health.innerText = charData.health;
+            els.hobby.innerText = charData.hobby;
+            els.phobia.innerText = charData.phobia;
+            els.baggage.innerText = charData.baggage;
+            card.classList.remove('hidden');
+        }
+
+        // Логика кнопки генерации (с анимацией и LocalStorage)
+        generateBtn.addEventListener('click', () => {
+            // Запускаем анимацию "перемешивания"
+            card.classList.remove('hidden');
+            card.classList.remove('shuffle-anim');
+            void card.offsetWidth; // Магия для перезапуска CSS анимации
+            card.classList.add('shuffle-anim');
+
+            // Ждем половину анимации, чтобы поменять текст, когда карточка "исчезла"
+            setTimeout(() => {
+                const newChar = generateCharacter();
+                renderCard(newChar);
+                localStorage.setItem('savedBunkerChar', JSON.stringify(newChar));
+            }, 300);
+        });
+
+        // Загрузка из LocalStorage при старте
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('savedBunkerChar');
+            if (saved) {
+                renderCard(JSON.parse(saved));
+            }
+        });
+
+        // Логика таймера на 60 секунд
+        let timerInterval;
+        let timeLeft = 60;
+        let isRunning = false;
+
+        function updateTimerDisplay() {
+            let m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            let s = (timeLeft % 60).toString().padStart(2, '0');
+            timerDisplay.innerText = `${m}:${s}`;
+            
+            if (timeLeft <= 10) {
+                timerDisplay.style.color = "var(--accent)"; // Краснеет в конце
+            } else {
+                timerDisplay.style.color = "white";
+            }
+        }
+
+        timerBtn.addEventListener('click', () => {
+            if (isRunning) {
+                // Остановка и сброс
+                clearInterval(timerInterval);
+                isRunning = false;
+                timeLeft = 60;
+                timerBtn.innerText = "▶ Старт";
+                updateTimerDisplay();
+            } else {
+                // Старт
+                isRunning = true;
+                timerBtn.innerText = "⏹ Сброс";
+                
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        isRunning = false;
+                        timerBtn.innerText = "▶ Старт";
+                        timeLeft = 60;
+                        alert("Время вышло! Бункер закрывается!"); // Уведомление
+                    }
+                }, 1000);
+            }
+        });
+    </script>
+</body>
+</html>
